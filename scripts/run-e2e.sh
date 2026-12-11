@@ -67,7 +67,8 @@ read -r RID CONC < <(wait_run review pull_request "$SHA")
 check "review run fails: merge gate blocked (got $CONC)" test "$CONC" = failure
 # Each reviewer posts its own review; select the one whose body starts with its marker. gh has jq built in.
 rv() { gh api "repos/$REPO/pulls/$PR/reviews" --jq "[.[] | select(.body | startswith(\"<!-- aninipot:$1 head=\"))] | first | $2"; }
-rc() { gh api "repos/$REPO/pulls/$PR/reviews/$(rv "$1" .id)/comments" --jq "$2"; }
+# The pull request comments endpoint has line numbers; the per-review one only has diff positions.
+rc() { gh api "repos/$REPO/pulls/$PR/comments" --jq "[.[] | select(.pull_request_review_id == $(rv "$1" .id))] | $2"; }
 BODY=$(rv review .body)
 check "one Aninipot review, event COMMENT" test "$(rv review .state)" = COMMENTED
 check "review marker stores counts P0:1,P1:1" grep -q 'counts=P0:1,P1:1,P2:0,P3:1,P4:0' <<<"$BODY"
@@ -108,7 +109,8 @@ check "re-run attempt 2 still fails (got: $A)" test "${A##* }" = failure
 check "re-run posted no second review" test "$(gh api "repos/$REPO/pulls/$PR/reviews" --jq '[.[] | select(.body | startswith("<!-- aninipot:review head="))] | length')" = 1
 
 echo "== override label passes the gate"
-gh pr edit "$PR" -R "$REPO" --add-label aninipot-override >/dev/null
+# REST, not gh pr edit: that command fails on a deprecated GraphQL field in some gh versions.
+gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=aninipot-override' >/dev/null || fail "add the override label"
 sleep 10
 read -r RID3 CONC3 < <(wait_run review pull_request "$SHA" "$RID")
 check "labeled run succeeds (got $CONC3)" test "$CONC3" = success
