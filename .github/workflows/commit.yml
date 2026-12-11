@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: aice09/aninipot/actions/commit@v0.2
+      - uses: aice09/aninipot/actions/review/commit@v0.2
         env:
           # Mock output cannot know the commit SHAs, so the table is empty; the e2e checks the comment and marker.
           ANINIPOT_MOCK_RESPONSE: '{"summary":"E2E fixture commit review.","commits":[]}'

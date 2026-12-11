@@ -1,0 +1,28 @@
+# E2E: the documentation reviewer beside the general review, with the mock provider.
+name: documentation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: review
+        uses: aice09/aninipot/actions/review/documentation@v0.2
+        env:
+          ANINIPOT_MOCK_RESPONSE: >-
+            {"summary":"E2E fixture documentation review.","findings":[
+            {"title":"Undocumented tax rate","severity":"low","category":"maintainability","path":"src/cart.js","line":7,
+            "evidence":"// tax","explanation":"The comment does not say which tax.","recommendation":"Name the tax and its source.","confidence":"medium","suggestion":"  // VAT, 12%"}]}
+        with:
+          provider: mock
+          model: mock
+      - if: always()
+        run: echo "status=${{ steps.review.outputs.status }} gate=${{ steps.review.outputs.gate }} findings=${{ steps.review.outputs.findings }}"

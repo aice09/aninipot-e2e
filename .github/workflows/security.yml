@@ -1,0 +1,30 @@
+# E2E: the security reviewer beside the general review, with the mock provider.
+name: security
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: security-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: review
+        uses: aice09/aninipot/actions/review/security@v0.2
+        env:
+          ANINIPOT_MOCK_RESPONSE: >-
+            {"summary":"E2E fixture security review. The key AKIAZ7E2EECHO0000000 is exposed.","findings":[]}
+        with:
+          provider: mock
+          model: mock
+      - if: always()
+        run: echo "status=${{ steps.review.outputs.status }} gate=${{ steps.review.outputs.gate }} findings=${{ steps.review.outputs.findings }}"

@@ -21,12 +21,14 @@ The script needs a `gh` login with write access. It must be a person's token, be
 | `review.yml` | Pull request with an off-by-one, a magic number and a fake AWS key ID | Check fails (gate blocked); one COMMENT review; marker counts `P0:1,P1:1`; invented finding dropped; 3 inline comments; P1 comment has Finding, Resolution and a `suggestion` block on line 4; secret scan P0 on line 11 without the value |
 | `review.yml` | Re-run the blocked check | Still fails; no second review |
 | `review.yml` | Add the `aninipot-override` label | New run passes with `gate=overridden` |
+| `security.yml` | Same pull request, security reviewer | Own review and marker; fails on the secret-scan P0; a key echoed by the model is masked |
+| `documentation.yml` | Same pull request, documentation reviewer | Own review; one P3 comment with a suggestion; gate passes; no secret scan |
 | `commit.yml` | Same pull request | One commit comment with the head marker |
 | `issue.yml` | New issue | Triage comment with `P2 · Medium`; invented duplicate dropped; only the existing `bug` label applied |
 | `release.yml` | Release with hand-written notes, then `workflow_dispatch` | Intro kept; Aninipot notes marker added; change without a real commit dropped |
 
-The fake key ID is built when the script runs, so no key-shaped string is committed to `main`.
+The fake key ID in the pull request is built when the script runs. The only key-shaped string on `main` is the obviously fake `AKIAZ7E2EECHO0000000` in `security.yml`, which tests that a key repeated by the model is masked.
 
 ## Version under test
 
-The workflows use `aice09/aninipot/actions/*@v0.2`, the release branch. Change the ref in `.github/workflows/` to test another version.
+The workflows use `aice09/aninipot/actions/review/*@v0.2`, the release branch. Change the ref in `.github/workflows/` to test another version.
