@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - id: review
-        uses: aice09/aninipot/actions/review/documentation@v0.2
+        uses: aice09/aninipot/actions/review/documentation@v0
         env:
           ANINIPOT_MOCK_RESPONSE: >-
             {"summary":"E2E fixture documentation review.","findings":[

@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - id: notes
-        uses: aice09/aninipot/actions/review/release@v0.2
+        uses: aice09/aninipot/actions/review/release@v0
         env:
           ANINIPOT_MOCK_RESPONSE: >-
             {"summary":"E2E fixture release.","version_bump":"patch","version_reason":"Fixes only.",

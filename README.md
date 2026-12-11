@@ -31,4 +31,4 @@ The fake key ID in the pull request is built when the script runs. The only key-
 
 ## Version under test
 
-The workflows use `aice09/aninipot/actions/review/*@v0.2`, the release branch. Change the ref in `.github/workflows/` to test another version.
+The workflows use `aice09/aninipot/actions/review/*@v0`, the latest 0.x release. Change the ref in `.github/workflows/` to test another version.
