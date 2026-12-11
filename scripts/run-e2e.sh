@@ -14,6 +14,7 @@ BRANCH="e2e/$RUN_ID"
 TAG="v0.0.$RUN_ID"
 FAILS=0
 PR=""
+HPR=""
 ISSUE=""
 
 pass() { echo "PASS  $*"; }
@@ -36,8 +37,9 @@ wait_run() {
 }
 
 cleanup() {
-	[[ ${KEEP:-} == 1 ]] && { echo "KEEP=1: left PR #$PR, issue #$ISSUE, release $TAG"; return; }
+	[[ ${KEEP:-} == 1 ]] && { echo "KEEP=1: left PRs #$PR #$HPR, issue #$ISSUE, release $TAG"; return; }
 	[[ -n $PR ]] && gh pr close "$PR" -R "$REPO" --delete-branch >/dev/null 2>&1
+	[[ -n $HPR ]] && gh pr close "$HPR" -R "$REPO" --delete-branch >/dev/null 2>&1
 	[[ -n $ISSUE ]] && gh issue close "$ISSUE" -R "$REPO" >/dev/null 2>&1
 	gh release delete "$TAG" -R "$REPO" --yes --cleanup-tag >/dev/null 2>&1
 }
@@ -143,6 +145,22 @@ RBODY=$(gh release view "$TAG" -R "$REPO" --json body --jq .body)
 check "release keeps the hand-written intro" grep -q 'Hand-written intro.' <<<"$RBODY"
 check "release has Aninipot notes marker" grep -q 'aninipot:release' <<<"$RBODY"
 check "invented change without a real commit dropped" bash -c '! grep -q "Invented change" <<<"$0"' "$RBODY"
+
+echo "== hosted relay: a real model through the relay, no API key in this repository"
+cd "$work" && git switch -q main
+HBRANCH="hosted/$RUN_ID"
+git switch -q -c "$HBRANCH"
+mkdir -p src && cp fixtures/cart.js src/cart.js && git add src/cart.js
+git -c user.name=aninipot-e2e -c user.email=e2e@users.noreply.github.com commit -q -m "feat: cart total (hosted)"
+git push -q origin "$HBRANCH" || fail "push the hosted branch"
+HSHA=$(git rev-parse HEAD)
+HPR=$(gh pr create -R "$REPO" --head "$HBRANCH" --title "E2E hosted $RUN_ID" --body "Hosted relay check." | grep -o '[0-9]*$')
+read -r HRID HC < <(wait_run hosted pull_request "$HSHA")
+check "hosted run succeeds (got $HC)" test "$HC" = success
+check "hosted run reports status=ran" bash -c 'gh run view "$0" -R "$1" --log | grep -q "status=ran"' "$HRID" "$REPO"
+HBODY=$(gh api "repos/$REPO/pulls/$HPR/reviews" --jq '[.[] | select(.body | startswith("<!-- aninipot:review head="))] | first | .body')
+check "hosted review posted with a hosted/ footer" grep -q 'AI Reviewer: hosted/' <<<"$HBODY"
+check "no mock review on the hosted pull request" test "$(gh api "repos/$REPO/pulls/$HPR/reviews" --jq '[.[] | select(.body | startswith("<!-- aninipot:review head=")) ] | length')" = 1
 
 echo
 if ((FAILS)); then echo "E2E: $FAILS check(s) failed"; exit 1; fi

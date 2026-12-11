@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   review:
+    # hosted/* pull requests are reviewed by hosted.yml with a real model instead.
+    if: ${{ !startsWith(github.head_ref, 'hosted/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

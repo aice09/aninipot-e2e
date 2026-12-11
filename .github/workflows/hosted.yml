@@ -1,0 +1,28 @@
+# E2E: the review action through the hosted relay, with a real model and no API key in this repository.
+# Runs only on pull requests from hosted/* branches, which scripts/run-e2e.sh opens.
+name: hosted
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    if: ${{ startsWith(github.head_ref, 'hosted/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: review
+        uses: aice09/aninipot/actions/review@hosted-relay
+        with:
+          provider: hosted
+          fallback-models: hosted:gemini-flash-latest
+          fail-on-error: true
+      - name: Record outputs
+        if: always()
+        run: echo "status=${{ steps.review.outputs.status }} gate=${{ steps.review.outputs.gate }} findings=${{ steps.review.outputs.findings }}"
