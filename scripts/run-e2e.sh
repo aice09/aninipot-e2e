@@ -156,8 +156,9 @@ git push -q origin "$HBRANCH" || fail "push the hosted branch"
 HSHA=$(git rev-parse HEAD)
 HPR=$(gh pr create -R "$REPO" --head "$HBRANCH" --title "E2E hosted $RUN_ID" --body "Hosted relay check." | grep -o '[0-9]*$')
 read -r HRID HC < <(wait_run hosted pull_request "$HSHA")
-check "hosted run succeeds (got $HC)" test "$HC" = success
-check "hosted run reports status=ran" bash -c 'gh run view "$0" -R "$1" --log | grep -q "status=ran"' "$HRID" "$REPO"
+# A real model's findings vary, so the gate may pass or block; what must hold is that the model ran through the relay.
+check "hosted run completed (got $HC)" bash -c '[[ $0 == success || $0 == failure ]]' "$HC"
+check "hosted run reports status=reviewed" bash -c 'gh run view "$0" -R "$1" --log | grep -q "status=reviewed"' "$HRID" "$REPO"
 HBODY=$(gh api "repos/$REPO/pulls/$HPR/reviews" --jq '[.[] | select(.body | startswith("<!-- aninipot:review head="))] | first | .body')
 check "hosted review posted with a hosted/ footer" grep -q 'AI Reviewer: hosted/' <<<"$HBODY"
 check "no mock review on the hosted pull request" test "$(gh api "repos/$REPO/pulls/$HPR/reviews" --jq '[.[] | select(.body | startswith("<!-- aninipot:review head=")) ] | length')" = 1
