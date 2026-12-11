@@ -1,0 +1,39 @@
+# E2E: the review action on a real pull request, with the mock provider (no key, fixed model output).
+# The mock output quotes code that scripts/run-e2e.sh puts in the pull request.
+name: review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: review
+        uses: aice09/aninipot/actions/review@v0.2
+        env:
+          ANINIPOT_MOCK_RESPONSE: >-
+            {"summary":"E2E fixture review.","findings":[
+            {"title":"Loop reads past the end","severity":"high","category":"correctness","path":"src/cart.js","line":4,
+            "evidence":"for (let i = 0; i <= items.length; i++) {","explanation":"items[items.length] is undefined, so total becomes NaN.",
+            "recommendation":"Stop the loop at items.length - 1.","confidence":"high","suggestion":"  for (let i = 0; i < items.length; i++) {"},
+            {"title":"Magic number","severity":"low","category":"maintainability","path":"src/cart.js","line":9,
+            "evidence":"return total * 1.12;","explanation":"The tax rate has no name.","recommendation":"Name the constant.","confidence":"medium","suggestion":""},
+            {"title":"Invented finding","severity":"critical","category":"security","path":"src/cart.js","line":2,
+            "evidence":"eval(userInput)","explanation":"x","recommendation":"y","confidence":"high","suggestion":""}]}
+        with:
+          provider: mock
+          model: mock
+      - name: Record outputs
+        if: always()
+        run: echo "status=${{ steps.review.outputs.status }} gate=${{ steps.review.outputs.gate }} findings=${{ steps.review.outputs.findings }}"

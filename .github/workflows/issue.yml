@@ -1,0 +1,26 @@
+# E2E: the issue action on a real issue, with the mock provider.
+name: issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: aice09/aninipot/actions/issue@v0.2
+        env:
+          ANINIPOT_MOCK_RESPONSE: >-
+            {"summary":"Checkout total is NaN for some carts.","type":"bug","priority":"P2","priority_reason":"Wrong total with a workaround.",
+            "labels":["bug","not-a-real-label"],"duplicates":[{"number":999999,"reason":"invented"}],"components":["cart"],
+            "reproduction_steps":["Add two items","Open checkout"],"missing_information":["Browser"],
+            "root_cause_hypotheses":["Off-by-one loop"],"suggested_next_step":"Add a test for a two-item cart."}
+        with:
+          provider: mock
+          model: mock
+          apply-labels: true

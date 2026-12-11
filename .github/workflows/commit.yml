@@ -1,0 +1,23 @@
+# E2E: the commit action on a real pull request, with the mock provider.
+name: commit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: aice09/aninipot/actions/commit@v0.2
+        env:
+          # Mock output cannot know the commit SHAs, so the table is empty; the e2e checks the comment and marker.
+          ANINIPOT_MOCK_RESPONSE: '{"summary":"E2E fixture commit review.","commits":[]}'
+        with:
+          provider: mock
+          model: mock

@@ -1,0 +1,31 @@
+# E2E: the release action on a real release, with the mock provider. Started by scripts/run-e2e.sh.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: notes
+        uses: aice09/aninipot/actions/release@v0.2
+        env:
+          ANINIPOT_MOCK_RESPONSE: >-
+            {"summary":"E2E fixture release.","version_bump":"patch","version_reason":"Fixes only.",
+            "changes":[{"category":"fixes","description":"Invented change","commits":["deadbeefdeadbeef"]}],
+            "risk":"low","risk_reasons":["Small change."],"readiness":[{"check":"Tests","status":"pass","detail":"E2E"}]}
+        with:
+          provider: mock
+          model: mock
+          tag: ${{ inputs.tag }}
+          update-release: true
+      - run: echo "status=${{ steps.notes.outputs.status }} base=${{ steps.notes.outputs.base }} bump=${{ steps.notes.outputs.version-bump }}"
