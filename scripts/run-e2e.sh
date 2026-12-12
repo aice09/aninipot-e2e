@@ -41,7 +41,7 @@ wait_run() {
 
 cleanup() {
 	if [[ -n ${REF_COMMIT:-} ]]; then  # put the workflows on main back the way they were
-		git -C "$work" switch -q main && git -C "$work" revert --no-edit "$REF_COMMIT" >/dev/null \
+		git -C "$work" switch -q main && git -C "$work" -c user.name=aninipot-e2e -c user.email=e2e@users.noreply.github.com revert --no-edit "$REF_COMMIT" >/dev/null \
 			&& git -C "$work" push -q origin main || echo "WARNING: revert $REF_COMMIT on main by hand"
 	fi
 	[[ ${KEEP:-} == 1 ]] && { echo "KEEP=1: left PRs #$PR #$HPR, issue #$ISSUE, release $TAG"; return; }
