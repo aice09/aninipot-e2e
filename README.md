@@ -31,4 +31,4 @@ The fake key ID in the pull request is built when the script runs. The only key-
 
 ## Version under test
 
-The workflows use `aice09/aninipot/actions/review/*@v0`, the latest 0.x release. Change the ref in `.github/workflows/` to test another version.
+The workflows use `aice09/aninipot/actions/review/*@v1`, the latest 1.x release. To test one release before it is promoted, run `REF=v1.2.3 scripts/run-e2e.sh`: the workflows on main point at it for the run, then the change is reverted.

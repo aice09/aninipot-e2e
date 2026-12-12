@@ -4,6 +4,9 @@
 #
 #   scripts/run-e2e.sh            run every scenario, then clean up
 #   KEEP=1 scripts/run-e2e.sh     leave the pull request, issue and release open for a look
+#   REF=v1.2.3 scripts/run-e2e.sh test that Aninipot release instead of the ref in the workflows:
+#                                 the workflows on main point at it during the run, then the change is reverted.
+#                                 Run this on each new release before promoting it to the major tag.
 #
 # Each scenario prints PASS or FAIL; the script exits 1 when any check failed.
 set -uo pipefail
@@ -37,6 +40,10 @@ wait_run() {
 }
 
 cleanup() {
+	if [[ -n ${REF_COMMIT:-} ]]; then  # put the workflows on main back the way they were
+		git -C "$work" switch -q main && git -C "$work" revert --no-edit "$REF_COMMIT" >/dev/null \
+			&& git -C "$work" push -q origin main || echo "WARNING: revert $REF_COMMIT on main by hand"
+	fi
 	[[ ${KEEP:-} == 1 ]] && { echo "KEEP=1: left PRs #$PR #$HPR, issue #$ISSUE, release $TAG"; return; }
 	[[ -n $PR ]] && gh pr close "$PR" -R "$REPO" --delete-branch >/dev/null 2>&1
 	[[ -n $HPR ]] && gh pr close "$HPR" -R "$REPO" --delete-branch >/dev/null 2>&1
@@ -50,6 +57,16 @@ gh repo clone "$REPO" "$work" -- -q
 cd "$work" || exit 1
 gh label create aninipot-override -R "$REPO" --color F5C542 --description "Pass the Aninipot merge gate" >/dev/null 2>&1
 gh label create bug -R "$REPO" --color d73a4a >/dev/null 2>&1
+
+if [[ -n ${REF:-} ]]; then
+	[[ $REF =~ ^v[0-9]+(\.[0-9]+\.[0-9]+)?$ ]] || { echo "REF must look like v1 or v1.2.3" >&2; exit 2; }
+	sed -i -E "s#(aice09/aninipot/[^@ ]+)@v[0-9][0-9.]*#\1@$REF#" .github/workflows/*.yml
+	git add .github/workflows
+	git -c user.name=aninipot-e2e -c user.email=e2e@users.noreply.github.com commit -q -m "test: run e2e against $REF"
+	git push -q origin main || { fail "point the workflows at $REF"; exit 1; }
+	REF_COMMIT=$(git rev-parse HEAD)
+	echo "workflows point at $REF for this run"
+fi
 
 echo "== review, commit: pull request with an off-by-one, a magic number and a fake AWS key ID"
 git switch -q -c "$BRANCH"
