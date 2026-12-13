@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - id: review
-        uses: aice09/aninipot/actions/review@v1
+        uses: aice09/aninipot/actions/review@v1.1.0
         with:
           provider: hosted
           fallback-models: hosted:gemini-flash-latest
